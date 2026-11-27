@@ -1,0 +1,1248 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PMO · 项目同步管理平台</title>
+<style>
+:root{
+  --primary:#4F46E5;--primary-dark:#4338CA;--primary-light:#EEF2FF;
+  --sidebar:#111827;--sidebar-hover:#1F2937;--sidebar-text:#9CA3AF;
+  --bg:#F3F4F6;--card:#FFFFFF;--border:#E5E7EB;
+  --text:#111827;--text-2:#6B7280;
+  --green:#16A34A;--green-bg:#F0FDF4;--amber:#D97706;--amber-bg:#FFFBEB;
+  --purple:#7C3AED;--purple-bg:#F5F3FF;--blue:#2563EB;--blue-bg:#EFF6FF;
+  --red:#DC2626;--red-bg:#FEF2F2;
+  --radius:12px;
+  --shadow:0 1px 3px rgba(0,0,0,.08),0 1px 2px rgba(0,0,0,.04);
+  --shadow-lg:0 10px 30px -10px rgba(0,0,0,.2);
+}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--text);height:100vh;overflow:hidden;font-size:14px}
+button{font-family:inherit;cursor:pointer;border:none;background:none}
+input,textarea,select{font-family:inherit;font-size:14px}
+.app{display:flex;height:100vh}
+
+.sidebar{width:230px;background:var(--sidebar);display:flex;flex-direction:column;flex-shrink:0}
+.logo{display:flex;align-items:center;gap:10px;padding:20px 18px;color:#fff;font-weight:700;font-size:16px;border-bottom:1px solid rgba(255,255,255,.06)}
+.logo .mark{width:32px;height:32px;border-radius:8px;background:linear-gradient(135deg,#6366F1,#8B5CF6);display:flex;align-items:center;justify-content:center;font-size:16px}
+.nav{flex:1;padding:12px 10px;display:flex;flex-direction:column;gap:2px}
+.nav-item{display:flex;align-items:center;gap:12px;padding:11px 12px;border-radius:8px;color:var(--sidebar-text);font-size:14px;transition:.15s;width:100%;text-align:left}
+.nav-item:hover{background:var(--sidebar-hover);color:#fff}
+.nav-item.active{background:var(--primary);color:#fff}
+.nav-item svg{width:18px;height:18px;flex-shrink:0}
+.nav-item .count{margin-left:auto;background:rgba(255,255,255,.12);padding:1px 8px;border-radius:10px;font-size:11px}
+.nav-item.active .count{background:rgba(255,255,255,.2)}
+.user{display:flex;align-items:center;gap:10px;padding:16px;border-top:1px solid rgba(255,255,255,.06)}
+.avatar{width:34px;height:34px;border-radius:50%;background:#6D28D9;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:600;font-size:13px}
+.user-info{color:#fff;font-size:13px}
+.user-info small{display:block;color:var(--sidebar-text);font-size:11px;margin-top:2px}
+
+.main{flex:1;display:flex;flex-direction:column;min-width:0}
+.topbar{height:60px;background:var(--card);border-bottom:1px solid var(--border);display:flex;align-items:center;gap:16px;padding:0 24px;flex-shrink:0}
+.topbar .title{font-size:18px;font-weight:700}
+.topbar .sub{color:var(--text-2);font-size:13px}
+.topbar .spacer{flex:1}
+.role-switch{display:flex;background:var(--bg);border-radius:10px;padding:3px;gap:2px}
+.role-switch button{padding:7px 14px;border-radius:8px;font-size:13px;color:var(--text-2);transition:.15s}
+.role-switch button.active{background:var(--card);color:var(--primary);font-weight:600;box-shadow:var(--shadow)}
+.content{flex:1;overflow-y:auto;padding:24px}
+
+.view{display:none;max-width:1200px;margin:0 auto}
+.view.active{display:block;animation:fade .25s ease}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:24px}
+.stat{background:var(--card);border-radius:var(--radius);padding:18px 20px;box-shadow:var(--shadow);display:flex;align-items:center;gap:14px}
+.stat .icon{width:44px;height:44px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:20px}
+.stat .num{font-size:24px;font-weight:700;line-height:1}
+.stat .lbl{color:var(--text-2);font-size:12px;margin-top:6px}
+
+.panel{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);margin-bottom:16px}
+.panel-h{display:flex;align-items:center;gap:10px;padding:16px 20px;border-bottom:1px solid var(--border)}
+.panel-h h3{font-size:15px;font-weight:600}
+.panel-h .spacer{flex:1}
+.panel-b{padding:20px}
+
+.btn{display:inline-flex;align-items:center;gap:6px;padding:9px 16px;border-radius:8px;font-size:14px;font-weight:500;transition:.15s;border:1px solid transparent}
+.btn-primary{background:var(--primary);color:#fff}
+.btn-primary:hover{background:var(--primary-dark)}
+.btn-outline{background:#fff;border-color:var(--border);color:var(--text)}
+.btn-outline:hover{border-color:var(--primary);color:var(--primary)}
+.btn-ghost{color:var(--text-2)}
+.btn-ghost:hover{background:var(--bg)}
+.btn-sm{padding:6px 12px;font-size:13px}
+.btn-xs{padding:4px 10px;font-size:12px;border-radius:6px}
+.btn-danger{background:var(--red-bg);color:var(--red)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+
+table{width:100%;border-collapse:collapse}
+th{text-align:left;font-size:12px;color:var(--text-2);font-weight:600;padding:12px 16px;border-bottom:1px solid var(--border);text-transform:uppercase;letter-spacing:.3px}
+td{padding:14px 16px;border-bottom:1px solid #F3F4F6;font-size:14px;vertical-align:middle}
+tr:hover td{background:#FAFAFA}
+tr:last-child td{border-bottom:none}
+.empty{padding:50px 20px;text-align:center;color:var(--text-2)}
+.empty .big{font-size:40px;margin-bottom:10px}
+
+.badge{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:20px;font-size:12px;font-weight:500;white-space:nowrap}
+.badge .dot{width:7px;height:7px;border-radius:50%;background:currentColor}
+.b-s-requirement{background:var(--blue-bg);color:var(--blue)}
+.b-s-development{background:var(--amber-bg);color:var(--amber)}
+.b-s-testing{background:var(--purple-bg);color:var(--purple)}
+.b-s-completed{background:var(--green-bg);color:var(--green)}
+.tag{display:inline-block;padding:3px 9px;border-radius:6px;font-size:12px;background:var(--bg);color:var(--text-2);margin-right:6px}
+
+.stepper{display:flex;align-items:flex-start;padding:8px 0}
+.step{flex:1;position:relative;text-align:center}
+.step .circle{width:34px;height:34px;border-radius:50%;background:#fff;color:var(--text-2);display:flex;align-items:center;justify-content:center;font-weight:600;margin:0 auto;border:2px solid var(--border);transition:.3s;position:relative;z-index:2}
+.step .lbl{margin-top:8px;font-size:12px;color:var(--text-2)}
+.step.done .circle{background:var(--primary);border-color:var(--primary);color:#fff}
+.step.done .lbl{color:var(--primary);font-weight:600}
+.step.current .circle{border-color:var(--primary);color:var(--primary);box-shadow:0 0 0 4px var(--primary-light)}
+.step.current .lbl{color:var(--primary);font-weight:700}
+.step::before{content:'';position:absolute;top:17px;left:-50%;width:100%;height:2px;background:var(--border);z-index:1}
+.step:first-child::before{display:none}
+.step.done::before{background:var(--primary)}
+.skill-line{font-size:11px;margin-top:8px;white-space:nowrap}
+.skill-pending{color:var(--text-2)}
+.skill-pass{color:var(--green);font-weight:600}
+.skill-fail{color:var(--red);font-weight:600}
+.skill-reason{font-size:11px;color:var(--red);margin-top:3px;line-height:1.4}
+
+.doc-list{display:flex;flex-direction:column;gap:10px}
+.doc-item{display:flex;align-items:center;gap:14px;padding:14px;border:1px solid var(--border);border-radius:10px;transition:.15s}
+.doc-item:hover{border-color:var(--primary);box-shadow:var(--shadow)}
+.doc-item .d-icon{width:38px;height:38px;border-radius:8px;background:var(--primary-light);color:var(--primary);display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0}
+.doc-item .d-body{flex:1;min-width:0}
+.doc-item .d-title{font-weight:600;font-size:14px}
+.doc-item .d-meta{color:var(--text-2);font-size:12px;margin-top:4px;display:flex;gap:12px;flex-wrap:wrap}
+.doc-item a{color:var(--primary);text-decoration:none;font-size:12px;display:inline-flex;align-items:center;gap:4px}
+.doc-item a:hover{text-decoration:underline}
+
+.modal-mask{position:fixed;inset:0;background:rgba(17,24,39,.5);display:none;align-items:center;justify-content:center;z-index:100;padding:20px}
+.modal-mask.show{display:flex;animation:fade .15s ease}
+.modal{background:#fff;border-radius:16px;width:100%;max-width:520px;box-shadow:var(--shadow-lg);max-height:90vh;overflow-y:auto;animation:pop .2s ease}
+@keyframes pop{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:none}}
+.modal-h{padding:20px 24px;border-bottom:1px solid var(--border);display:flex;align-items:center}
+.modal-h h3{font-size:16px;font-weight:700}
+.modal-h .close{margin-left:auto;font-size:22px;color:var(--text-2);line-height:1;padding:4px}
+.modal-b{padding:24px}
+.modal-f{padding:16px 24px;border-top:1px solid var(--border);display:flex;justify-content:flex-end;gap:10px}
+.field{margin-bottom:16px}
+.field label{display:block;font-size:13px;font-weight:600;margin-bottom:6px;color:var(--text)}
+.field label .req{color:var(--red)}
+.field input,.field select,.field textarea{width:100%;padding:10px 12px;border:1px solid var(--border);border-radius:8px;outline:none;transition:.15s;background:#fff}
+.field input:focus,.field select:focus,.field textarea:focus{border-color:var(--primary);box-shadow:0 0 0 3px var(--primary-light)}
+.field textarea{resize:vertical;min-height:70px}
+.field .hint{font-size:12px;color:var(--text-2);margin-top:5px}
+.two-col{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+
+.toasts{position:fixed;top:20px;right:20px;z-index:200;display:flex;flex-direction:column;gap:10px}
+.toast{background:#fff;border-radius:10px;box-shadow:var(--shadow-lg);padding:14px 16px;display:flex;align-items:center;gap:10px;min-width:280px;max-width:380px;animation:slideIn .25s ease;border-left:4px solid var(--primary)}
+.toast.success{border-left-color:var(--green)}
+.toast.error{border-left-color:var(--red)}
+.toast.info{border-left-color:var(--primary)}
+.toast .t-icon{font-size:18px}
+.toast .t-body{font-size:13px;color:var(--text)}
+.toast .t-body small{display:block;color:var(--text-2);font-size:12px;margin-top:2px}
+@keyframes slideIn{from{opacity:0;transform:translateX(20px)}to{opacity:1;transform:none}}
+
+.section-title{font-size:16px;font-weight:700;margin:24px 0 14px}
+.link{color:var(--primary);text-decoration:none}
+.link:hover{text-decoration:underline}
+.muted{color:var(--text-2)}
+.spinner{width:16px;height:16px;border:2px solid rgba(255,255,255,.4);border-top-color:#fff;border-radius:50%;animation:spin .7s linear infinite;display:inline-block}
+@keyframes spin{to{transform:rotate(360deg)}}
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.timeline{list-style:none;position:relative;padding-left:20px}
+.timeline li{position:relative;padding-bottom:16px;font-size:13px}
+.timeline li::before{content:'';position:absolute;left:-20px;top:4px;width:10px;height:10px;border-radius:50%;background:var(--primary);border:2px solid var(--primary-light)}
+.timeline li::after{content:'';position:absolute;left:-16px;top:16px;bottom:-2px;width:2px;background:var(--border)}
+.timeline li:last-child::after{display:none}
+.timeline .t-time{color:var(--text-2);font-size:11px;display:block;margin-top:2px}
+.config-row{display:flex;align-items:center;gap:12px;padding:14px;border:1px solid var(--border);border-radius:10px;margin-bottom:10px}
+.config-row .p-name{font-weight:600;flex:1}
+.config-row .p-sub{color:var(--text-2);font-size:12px}
+</style>
+</head>
+<body>
+<div id="storageBanner" style="display:none;background:#FEF2F2;color:#DC2626;padding:10px 24px;font-size:13px;text-align:center;border-bottom:1px solid #FCA5A5">⚠️ 当前浏览器环境禁止本地存储（localStorage 与 IndexedDB 均不可用），数据刷新后可能丢失。请用 Chrome/Edge 直接打开此 HTML 文件（或通过 http(s)/localhost 访问），或点右上角「📤 导出」手动备份。</div>
+<div class="app">
+  <aside class="sidebar">
+    <div class="logo"><span class="mark">📊</span> PMO 平台</div>
+    <nav class="nav" id="nav">
+      <button class="nav-item active" data-view="dashboard">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>
+        仪表盘
+      </button>
+      <button class="nav-item" data-view="projects">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7z"/></svg>
+        项目列表 <span class="count" id="navProjectCount">0</span>
+      </button>
+      <button class="nav-item" data-view="config">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        产品 & 模块配置
+      </button>
+      <button class="nav-item" data-view="users">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+        人员配置
+      </button>
+      <button class="nav-item" data-view="skills">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2L3 14h7l-1 8 10-12h-7l1-8z"/></svg>
+        Skill 上传配置
+      </button>
+    </nav>
+    <div class="user" style="cursor:pointer" onclick="openAccountModal()" title="我的账号">
+      <div class="avatar" id="avatarText">刘</div>
+      <div class="user-info"><span id="userName">刘姝</span> <small id="roleLabel">产品经理</small></div>
+    </div>
+  </aside>
+
+  <div class="main">
+    <div class="topbar">
+      <div>
+        <div class="title" id="viewTitle">仪表盘</div>
+        <div class="sub" id="viewSub">公司项目同步管理总览</div>
+      </div>
+      <div class="spacer"></div>
+      <button class="btn btn-outline btn-sm" id="saveFileBtn" onclick="bindAutoSave()" title="选择本地文件，之后每次改动自动写入该文件">💾 自动保存</button>
+      <button class="btn btn-outline btn-sm" onclick="exportData()" title="导出数据为 JSON 文件备份">📤 导出</button>
+      <button class="btn btn-outline btn-sm" onclick="document.getElementById('importFile').click()" title="从 JSON 备份文件恢复数据">📥 导入</button>
+      <button class="btn btn-outline btn-sm" id="accountBtn" onclick="openLoginModal()">🔑 登录</button>
+      <input type="file" id="importFile" accept=".json,application/json" style="display:none" onchange="importData(event)">
+    </div>
+    <div class="content" id="content">
+      <div class="view active" id="view-dashboard"></div>
+      <div class="view" id="view-projects"></div>
+      <div class="view" id="view-detail"></div>
+      <div class="view" id="view-config"></div>
+      <div class="view" id="view-users"></div>
+      <div class="view" id="view-skills"></div>
+    </div>
+  </div>
+</div>
+
+<div class="modal-mask" id="modalMask"></div>
+<div class="toasts" id="toasts"></div>
+<script>
+/* ============ 常量与状态 ============ */
+const STATUS_META = {
+  requirement:{label:'产品需求阶段', cls:'b-s-requirement', color:'#2563EB', step:0},
+  development:{label:'开发阶段',    cls:'b-s-development', color:'#D97706', step:1},
+  testing:    {label:'测试阶段',    cls:'b-s-testing',     color:'#7C3AED', step:2},
+  completed:  {label:'已完成',      cls:'b-s-completed',   color:'#16A34A', step:3}
+};
+const STATUS_ORDER = ['requirement','development','testing','completed'];
+const ROLES = {pm:{label:'产品经理'}, dev:{label:'开发'}, qa:{label:'测试'}, admin:{label:'超级管理员'}};
+
+const DEFAULT_STATE = {
+  currentUserId:'u_admin',
+  users:[
+    {id:'u_pm', account:'liushu', name:'刘姝', password:'123456', role:'pm', jiraAccount:null},
+    {id:'u_dev', account:'zhangwei', name:'张伟', password:'123456', role:'dev', jiraAccount:null},
+    {id:'u_qa', account:'wangfang', name:'王芳', password:'123456', role:'qa', jiraAccount:null},
+    {id:'u_admin', account:'admin', name:'系统管理员', password:'admin123', role:'admin', jiraAccount:null}
+  ],
+  products:[
+    {id:'p1', name:'博客', jiraUrl:'https://company.atlassian.net/projects/ONE', modules:[{id:'m1',name:'博客首页'},{id:'m2',name:'博客详情页'},{id:'m3',name:'博客编辑器'}]},
+    {id:'p2', name:'电商平台', jiraUrl:'https://company.atlassian.net/projects/ECOMM', modules:[{id:'m4',name:'用户中心'},{id:'m5',name:'订单系统'},{id:'m6',name:'支付系统'}]},
+    {id:'p3', name:'数据中台', jiraUrl:'https://company.atlassian.net/projects/DATA', modules:[{id:'m7',name:'报表中心'},{id:'m8',name:'数据接入'}]}
+  ],
+  projects:[],
+  skills:[],
+  seq:{jira:100, con:1000}
+};
+
+let state = load();
+
+function normalizeState(s){
+  s = s || JSON.parse(JSON.stringify(DEFAULT_STATE));
+  s.seq = s.seq || DEFAULT_STATE.seq;
+  let legacyUsers;
+  if(Array.isArray(s.users)) legacyUsers = s.users;
+  else {
+    const old=s.users||{};
+    legacyUsers=[
+      {id:'u_pm', name:(old.pm&&old.pm.name)||'刘姝', role:'pm', jiraAccount:(old.pm&&old.pm.jiraAccount)||null},
+      {id:'u_dev', name:(old.dev&&old.dev.name)||'张伟', role:'dev', jiraAccount:(old.dev&&old.dev.jiraAccount)||null},
+      {id:'u_qa', name:(old.qa&&old.qa.name)||'王芳', role:'qa', jiraAccount:(old.qa&&old.qa.jiraAccount)||null}
+    ];
+  }
+  s.users = normalizeUsers(legacyUsers);
+  if(!s.users.find(u=>u.id===s.currentUserId)) s.currentUserId = 'u_admin';
+  s.products = (s.products||[]).map(p=>{
+    if(p.jiraUrl) return p;
+    if(p.jiraKey){ p.jiraUrl = 'https://company.atlassian.net/projects/' + p.jiraKey; delete p.jiraKey; }
+    return p;
+  });
+  s.skills = Array.isArray(s.skills) ? s.skills.map(sk=>({id:sk.id, name:sk.name, description:sk.description||'', stage:sk.stage||'all', mdFileName:sk.mdFileName||'', mdContent:sk.mdContent||'', createdAt:sk.createdAt||Date.now()})) : [];
+  s.projects = (s.projects||[]).map(pr=>{
+    if(!Array.isArray(pr.uiDesigns)) pr.uiDesigns = [];
+    if(!pr.skillChecks || typeof pr.skillChecks !== 'object') pr.skillChecks = {};
+    return pr;
+  });
+  delete s.role;
+  return s;
+}
+function load(){
+  let s=null;
+  try{ const raw=localStorage.getItem('pmo_state'); if(raw) s=JSON.parse(raw); }catch(e){ s=null; }
+  return normalizeState(s);
+}
+
+function normalizeUsers(list){
+  const seed = JSON.parse(JSON.stringify(DEFAULT_STATE.users));
+  const byId = {}; seed.forEach(u=>byId[u.id]=u);
+  const out = []; const seen = {};
+  (list||[]).forEach(u=>{
+    if(!u || !u.id) return;
+    const s = byId[u.id];
+    if(s){
+      if(u.jiraAccount) s.jiraAccount = u.jiraAccount;
+      if(u.account) s.account = u.account;
+      if(u.password) s.password = u.password;
+      if(u.name) s.name = u.name;
+      out.push(s); seen[u.id]=true;
+    } else {
+      out.push({id:u.id, account:u.account||'', name:u.name||'', password:u.password||'123456', role:u.role||'dev', jiraAccount:u.jiraAccount||null});
+      seen[u.id]=true;
+    }
+  });
+  seed.forEach(s=>{ if(!seen[s.id]) out.push(s); });
+  return out;
+}
+function save(){
+  try{ localStorage.setItem('pmo_state', JSON.stringify(state)); }catch(e){}
+  try{ idbPut('pmo_backup', JSON.parse(JSON.stringify(state))).catch(function(){}); }catch(e){}
+  writeFileNow();
+}
+function exportData(){
+  const blob = new Blob([JSON.stringify(state, null, 2)], {type:'application/json'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'pmo-backup-' + new Date().toISOString().slice(0,10) + '.json';
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+  toast('数据已导出为 JSON 文件','success','请妥善保存，随时可「导入」恢复');
+}
+function importData(e){
+  const file = e.target.files[0];
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = ()=>{
+    try{
+      const data = JSON.parse(reader.result);
+      if(!data || typeof data !== 'object') throw new Error('bad');
+      state = data;
+      if(!state.seq) state.seq = DEFAULT_STATE.seq;
+      if(!Array.isArray(state.users)) state.users = normalizeUsers(state.users);
+      if(!state.currentUserId || !state.users.find(u=>u.id===state.currentUserId)) state.currentUserId = 'u_admin';
+      state.products = (state.products||[]).map(p=>{ if(!p.jiraUrl && p.jiraKey){ p.jiraUrl='https://company.atlassian.net/projects/'+p.jiraKey; delete p.jiraKey; } return p; });
+      state.projects = (state.projects||[]).map(pr=>{ if(!Array.isArray(pr.uiDesigns)) pr.uiDesigns=[]; return pr; });
+      save(); render();
+      toast('数据已导入并恢复','success');
+    }catch(err){
+      toast('导入失败','error','文件格式不正确，请选择导出的备份文件');
+    }
+  };
+  reader.readAsText(file);
+  e.target.value = '';
+}
+
+/* ============ 本地文件自动保存（File System Access API + IndexedDB） ============ */
+let fileHandle = null;
+let _idb = null;
+function idbOpen(){
+  return new Promise((resolve, reject)=>{
+    if(_idb) return resolve(_idb);
+    if(!('indexedDB' in window)) return reject(new Error('no idb'));
+    const req = indexedDB.open('pmo_fs', 1);
+    req.onupgradeneeded = ()=>{ req.result.createObjectStore('kv'); };
+    req.onsuccess = ()=>{ _idb = req.result; resolve(_idb); };
+    req.onerror = ()=> reject(req.error);
+  });
+}
+function idbPut(key, val){
+  return idbOpen().then(db=>new Promise((res, rej)=>{
+    const tx = db.transaction('kv','readwrite');
+    tx.objectStore('kv').put(val, key);
+    tx.oncomplete = res; tx.onerror = ()=>rej(tx.error);
+  }));
+}
+function idbGet(key){
+  return idbOpen().then(db=>new Promise((res, rej)=>{
+    const tx = db.transaction('kv','readonly');
+    const rq = tx.objectStore('kv').get(key);
+    rq.onsuccess = ()=>res(rq.result); rq.onerror = ()=>rej(rq.error);
+  }));
+}
+function updateSaveBadge(){
+  const btn = document.getElementById('saveFileBtn');
+  if(!btn) return;
+  if(fileHandle){ btn.innerHTML = '💾 已绑定 ✓'; btn.style.color='var(--green)'; btn.style.borderColor='var(--green)'; }
+  else { btn.innerHTML = '💾 自动保存'; btn.style.color=''; btn.style.borderColor=''; }
+}
+async function bindAutoSave(){
+  if(!('showSaveFilePicker' in window)){
+    toast('当前浏览器不支持自动保存到文件','error','请用 Chrome/Edge 打开，或使用「导出」手动备份');
+    return;
+  }
+  try{
+    const handle = await window.showSaveFilePicker({
+      suggestedName: 'pmo-data.json',
+      types:[{description:'PMO 数据', accept:{'application/json':['.json']}}]
+    });
+    fileHandle = handle;
+    await idbPut('file_handle', handle);
+    await writeFileNow();
+    updateSaveBadge();
+    toast('已绑定自动保存文件','success','此后每次改动都会自动写入该文件');
+  }catch(e){ /* 用户取消或权限被拒 */ }
+}
+async function writeFileNow(){
+  if(!fileHandle) return;
+  try{
+    const writable = await fileHandle.createWritable();
+    await writable.write(JSON.stringify(state, null, 2));
+    await writable.close();
+  }catch(e){ /* 文件写入失败时静默，localStorage 仍在兜底 */ }
+}
+
+/* ============ 工具 ============ */
+function uid(p){ return p + Date.now().toString(36) + Math.random().toString(36).slice(2,6); }
+function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function fmtDate(ts){ const d=new Date(ts); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`; }
+function getProduct(id){ return state.products.find(p=>p.id===id); }
+function getModule(pid, mid){ const p=getProduct(pid); return p? p.modules.find(m=>m.id===mid):null; }
+function jiraKeyOf(p){
+  const url = ((p&&(p.jiraUrl||p.jiraKey))||'').trim();
+  if(!url) return 'JIRA';
+  const path = url.replace(/^https?:\/\//,'').split(/[?#]/)[0];
+  const segs = path.split('/').filter(Boolean);
+  return (segs.length ? segs[segs.length-1] : 'JIRA');
+}
+function nextJiraKey(jiraKey){ state.seq.jira += 1; return jiraKey + '-' + state.seq.jira; }
+function nextConId(){ state.seq.con += 1; return state.seq.con; }
+function statusBadge(s){ const m=STATUS_META[s]||STATUS_META.requirement; return `<span class="badge ${m.cls}"><span class="dot"></span>${m.label}</span>`; }
+function sleep(ms){ return new Promise(r=>setTimeout(r,ms)); }
+
+/* ============ Toast ============ */
+function toast(msg, type='info', sub=''){
+  const icons={success:'✅', error:'❌', info:'ℹ️'};
+  const el=document.createElement('div');
+  el.className='toast '+type;
+  el.innerHTML=`<div class="t-icon">${icons[type]||'ℹ️'}</div><div class="t-body">${esc(msg)}${sub?`<small>${esc(sub)}</small>`:''}</div>`;
+  document.getElementById('toasts').appendChild(el);
+  setTimeout(()=>{ el.style.opacity='0'; el.style.transition='.3s'; setTimeout(()=>el.remove(),300); }, 3500);
+}
+
+/* ============ 导航 ============ */
+const VIEW_META = {
+  dashboard:{title:'仪表盘', sub:'公司项目同步管理总览'},
+  projects:{title:'项目列表', sub:'查看与管理所有项目'},
+  detail:{title:'项目详情', sub:'需求文档、Jira 任务与状态流转'},
+  config:{title:'产品 & 模块配置', sub:'配置产品与 Jira 项目的映射关系'},
+  users:{title:'人员配置', sub:'人员域账号、密码与身份关系'},
+  skills:{title:'Skill 上传配置', sub:'上传并管理项目各环节执行的 Skill'}
+};
+let currentView='dashboard';
+let currentProjectId=null;
+
+function switchView(view){
+  currentView=view;
+  document.querySelectorAll('.nav-item').forEach(b=>b.classList.toggle('active', b.dataset.view===view || (view==='detail' && b.dataset.view==='projects')));
+  document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+  const target = view==='detail' ? 'view-detail' : 'view-'+view;
+  document.getElementById(target).classList.add('active');
+  const m=VIEW_META[view]||VIEW_META.dashboard;
+  document.getElementById('viewTitle').textContent=m.title;
+  document.getElementById('viewSub').textContent=m.sub;
+  render();
+}
+
+/* ============ 渲染 ============ */
+function render(){
+  renderNav();
+  updateUserUI();
+  renderAccountBtn();
+  if(currentView==='dashboard') renderDashboard();
+  else if(currentView==='projects') renderProjects();
+  else if(currentView==='detail') renderDetail();
+  else if(currentView==='config') renderConfig();
+  else if(currentView==='users') renderUsers();
+  else if(currentView==='skills') renderSkills();
+}
+function renderNav(){
+  document.getElementById('navProjectCount').textContent = state.projects.length;
+}
+
+function renderDashboard(){
+  const p=state.projects;
+  const cnt = s => p.filter(x=>x.status===s).length;
+  const stats=[
+    {icon:'🗂️', bg:'var(--blue-bg)', num:p.length, lbl:'项目总数'},
+    {icon:'📝', bg:'var(--amber-bg)', num:cnt('requirement'), lbl:'产品需求阶段'},
+    {icon:'⚙️', bg:'var(--purple-bg)', num:cnt('development')+cnt('testing'), lbl:'研发中（开发/测试）'},
+    {icon:'✅', bg:'var(--green-bg)', num:cnt('completed'), lbl:'已完成'}
+  ];
+  const docTotal = p.reduce((a,x)=>a+x.requirements.length,0);
+  const jiraTotal = p.reduce((a,x)=>a+x.jiraIssues.length,0);
+  let recent = [...p].sort((a,b)=>b.createdAt-a.createdAt).slice(0,6);
+  document.getElementById('view-dashboard').innerHTML = `
+    <div class="stats">${stats.map(s=>`
+      <div class="stat"><div class="icon" style="background:${s.bg}">${s.icon}</div>
+        <div><div class="num">${s.num}</div><div class="lbl">${s.lbl}</div></div></div>`).join('')}
+    </div>
+    <div class="grid-2">
+      <div class="panel">
+        <div class="panel-h"><h3>最近项目</h3><div class="spacer"></div><button class="btn btn-ghost btn-sm" onclick="switchView('projects')">查看全部 →</button></div>
+        <div class="panel-b" style="padding:0">
+          ${recent.length?`<table><thead><tr><th>项目</th><th>产品/模块</th><th>状态</th></tr></thead><tbody>
+            ${recent.map(x=>{const prod=getProduct(x.productId), mod=getModule(x.productId,x.moduleId);return `<tr onclick="goDetail('${x.id}')" style="cursor:pointer">
+              <td style="font-weight:600">${esc(x.name)}</td>
+              <td class="muted">${esc(prod?prod.name:'-')} / ${esc(mod?mod.name:'-')}</td>
+              <td>${statusBadge(x.status)}</td></tr>`;}).join('')}
+          </tbody></table>`:`<div class="empty"><div class="big">📁</div>还没有项目，点击右上角「新建项目」开始</div>`}
+        </div>
+      </div>
+      <div class="panel">
+        <div class="panel-h"><h3>同步概览</h3></div>
+        <div class="panel-b">
+          <div style="display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid #F3F4F6"><span class="muted">Confluence 需求文档</span><b>${docTotal}</b></div>
+          <div style="display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid #F3F4F6"><span class="muted">Jira Issues</span><b>${jiraTotal}</b></div>
+          <div style="display:flex;justify-content:space-between;padding:10px 0"><span class="muted">DevOps 已发布项目</span><b>${cnt('completed')}</b></div>
+          <div class="muted" style="margin-top:14px;font-size:12px">💡 通过上方「角色切换」模拟不同角色视角；所有数据保存在浏览器本地。</div>
+        </div>
+      </div>
+    </div>`;
+}
+
+function renderProjects(){
+  const p=state.projects;
+  document.getElementById('view-projects').innerHTML = `
+    <div class="panel">
+      <div class="panel-h"><h3>全部项目</h3><div class="spacer"></div>
+        <button class="btn btn-primary btn-sm" onclick="openProjectModal()">＋ 新建项目</button>
+      </div>
+      <div class="panel-b" style="padding:0">
+        ${p.length?`<table><thead><tr><th>项目名称</th><th>产品</th><th>模块</th><th>负责人</th><th>需求文档</th><th>状态</th><th>创建时间</th><th>操作</th></tr></thead><tbody>
+          ${p.map(x=>{const prod=getProduct(x.productId), mod=getModule(x.productId,x.moduleId);return `<tr>
+            <td style="font-weight:600">${esc(x.name)}</td>
+            <td>${esc(prod?prod.name:'-')}</td>
+            <td><span class="tag">${esc(mod?mod.name:'-')}</span></td>
+            <td>${esc(x.owner||'-')}</td>
+            <td>${x.requirements.length}</td>
+            <td>${statusBadge(x.status)}</td>
+            <td class="muted">${fmtDate(x.createdAt)}</td>
+            <td><button class="btn btn-outline btn-xs" onclick="goDetail('${x.id}')">查看详情</button></td></tr>`;}).join('')}
+        </tbody></table>`:`<div class="empty"><div class="big">📁</div>还没有项目<br><br><button class="btn btn-primary btn-sm" onclick="openProjectModal()">＋ 新建第一个项目</button></div>`}
+      </div>
+    </div>`;
+}
+
+function renderDetail(){
+  const x=state.projects.find(p=>p.id===currentProjectId);
+  if(!x){ switchView('projects'); return; }
+  const prod=getProduct(x.productId), mod=getModule(x.productId,x.moduleId);
+  const step=STATUS_META[x.status].step;
+  const stepper = STATUS_ORDER.map((s,i)=>{
+    const cls = i<step?'done':(i===step?'current':'');
+    const sc = (x.skillChecks && x.skillChecks[s]) ? x.skillChecks[s] : null;
+    let skillHtml = '';
+    if(sc && sc.result === 'pass'){
+      skillHtml = `<div class="skill-line skill-pass">Skill 通过 ✓</div>`;
+    } else if(sc && sc.result === 'fail'){
+      skillHtml = `<div class="skill-line skill-fail">Skill 未通过 ✗</div><div class="skill-reason">原因：${esc(sc.reason||'-')}</div>`;
+    } else if(i === step){
+      skillHtml = `<div class="skill-line"><button class="btn btn-outline btn-xs" onclick="executeSkill('${x.id}','${s}')">⚡ 执行 Skill</button></div>`;
+    } else {
+      skillHtml = `<div class="skill-line skill-pending">Skill 未执行</div>`;
+    }
+    return `<div class="step ${cls}"><div class="circle">${i<step?'✓':i+1}</div><div class="lbl">${STATUS_META[s].label}</div>${skillHtml}</div>`;
+  }).join('');
+
+  document.getElementById('view-detail').innerHTML = `
+    <button class="btn btn-ghost btn-sm" onclick="switchView('projects')" style="margin-bottom:14px">← 返回项目列表</button>
+    <div class="panel">
+      <div class="panel-h">
+        <h3 style="font-size:18px">${esc(x.name)}</h3>
+        ${statusBadge(x.status)}
+        <div class="spacer"></div>
+        <button class="btn btn-outline btn-sm" onclick="openProjectModal('${x.id}')">编辑</button>
+        <button class="btn btn-danger btn-sm" onclick="deleteProject('${x.id}')">删除</button>
+      </div>
+      <div class="panel-b">
+        <div style="display:flex;gap:28px;flex-wrap:wrap;margin-bottom:6px">
+          <span class="muted">产品：<b style="color:var(--text)">${esc(prod?prod.name:'-')}</b>（Jira：<a class="link" href="${esc(prod?prod.jiraUrl:'#')}" target="_blank">${esc(prod?jiraKeyOf(prod):'-')}</a>）</span>
+          <span class="muted">模块：<b style="color:var(--text)">${esc(mod?mod.name:'-')}</b></span>
+          <span class="muted">负责人：<b style="color:var(--text)">${esc(x.owner||'-')}</b></span>
+          <span class="muted">创建：${fmtDate(x.createdAt)}</span>
+        </div>
+        ${x.description?`<div class="muted" style="margin-bottom:10px">${esc(x.description)}</div>`:''}
+        <div class="stepper">${stepper}</div>
+        <div style="margin-top:16px;text-align:center">${actionButton(x)}</div>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="panel">
+        <div class="panel-h"><h3>📄 需求文档（Confluence）</h3><div class="spacer"></div>
+          ${x.status==='requirement'?`<button class="btn btn-primary btn-sm" onclick="openDocModal('${x.id}')">＋ 新建需求文档</button>`:''}
+        </div>
+        <div class="panel-b">
+          ${x.requirements.length?`<div class="doc-list">${x.requirements.map(d=>`
+            <div class="doc-item">
+              <div class="d-icon">📄</div>
+              <div class="d-body">
+                <div class="d-title">${esc(d.title)}</div>
+                <div class="d-meta">
+                  <span>👤 ${esc(d.author||'-')}</span><span>🕒 ${fmtDate(d.createdAt)}</span>
+                  <a href="${esc(d.confluenceUrl)}" target="_blank">🔗 Confluence 文档</a>
+                  <a href="${esc(d.jiraUrl)}" target="_blank">🎫 ${esc(d.jiraKey)}</a>
+                </div>
+              </div>
+            </div>`).join('')}</div>`:`<div class="empty"><div class="big">📝</div>暂无需求文档</div>`}
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-h"><h3>🎨 UI 设计稿</h3><div class="spacer"></div>
+          ${x.status==='requirement'?`<button class="btn btn-primary btn-sm" onclick="openUiModal('${x.id}')">＋ 添加 UI 设计稿</button>`:''}
+        </div>
+        <div class="panel-b">
+          ${(x.uiDesigns&&x.uiDesigns.length)?`<div class="doc-list">${x.uiDesigns.map(d=>`
+            <div class="doc-item">
+              <div class="d-icon">🎨</div>
+              <div class="d-body">
+                <div class="d-title">${esc(d.title)}</div>
+                <div class="d-meta">
+                  <span>👤 ${esc(d.author||'-')}</span><span>🕒 ${fmtDate(d.createdAt)}</span>
+                  <a href="${esc(d.url)}" target="_blank">🔗 查看设计稿</a>
+                </div>
+              </div>
+            </div>`).join('')}</div>`:`<div class="empty"><div class="big">🎨</div>暂无 UI 设计稿</div>`}
+        </div>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="panel">
+        <div class="panel-h"><h3>🚀 DevOps 发布</h3></div>
+        <div class="panel-b">
+          ${x.devops?`
+            <div style="display:flex;gap:14px;align-items:center">
+              <span style="font-size:28px">✅</span>
+              <div><div style="font-weight:600">已发布 · 发布单 #${esc(x.devops.releaseNo)}</div>
+              <div class="muted">发布时间：${fmtDate(x.devops.releasedAt)}</div>
+              <a class="link" href="${esc(x.devops.url)}" target="_blank">查看 DevOps 发布记录 →</a></div>
+            </div>`:
+            `<div class="muted">项目尚未发布。${x.status==='testing'?'测试通过后，点击下方按钮关联 DevOps 发布。':'项目进入测试阶段后方可发布。'}</div>`}
+        </div>
+      </div>
+      <div class="panel">
+        <div class="panel-h"><h3>🎫 Jira 任务</h3></div>
+        <div class="panel-b" style="padding:0">
+          ${x.jiraIssues.length?`<table><thead><tr><th>Key</th><th>类型</th><th>摘要</th><th>创建人</th></tr></thead><tbody>
+            ${x.jiraIssues.map(j=>`<tr>
+              <td><a class="link" href="${esc(j.url)}" target="_blank">${esc(j.key)}</a></td>
+              <td><span class="tag">${esc(j.type)}</span></td>
+              <td>${esc(j.summary)}</td>
+              <td>${esc(j.reporter||'-')}</td></tr>`).join('')}
+          </tbody></table>`:`<div class="empty"><div class="big">🎫</div>暂无 Jira 任务</div>`}
+        </div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-h"><h3>🕒 操作记录</h3></div>
+      <div class="panel-b">
+        ${x.history&&x.history.length?`<ul class="timeline">${[...x.history].reverse().map(h=>`<li>${esc(h.action)}<span class="t-time">${fmtDate(h.time)}</span></li>`).join('')}</ul>`:`<div class="muted">暂无记录</div>`}
+      </div>
+    </div>`;
+}
+
+function actionButton(x){
+  if(x.status==='requirement') return `<button class="btn btn-primary" onclick="submitReview('${x.id}')">📋 提交评审（进入开发阶段）</button>`;
+  if(x.status==='development') return `<button class="btn btn-primary" onclick="openTestTaskModal('${x.id}')">🧪 新建 Jira 提测任务单（进入测试阶段）</button>`;
+  if(x.status==='testing') return `<button class="btn btn-primary" onclick="openDevopsModal('${x.id}')">🚀 关联 DevOps 并发布（完成）</button>`;
+  return `<div style="color:var(--green);font-weight:600">✓ 项目已完成，DevOps 已发布</div>`;
+}
+
+let productSearch = '';
+function onProductSearch(v){ productSearch=v; renderConfig(); const i=document.getElementById('productSearch'); if(i){ i.focus(); i.setSelectionRange(i.value.length, i.value.length); } }
+function renderConfig(){
+  const kw = productSearch.trim().toLowerCase();
+  const list = kw ? state.products.filter(p=>p.name.toLowerCase().includes(kw)) : state.products;
+  document.getElementById('view-config').innerHTML = `
+    <div class="panel">
+      <div class="panel-h"><h3>产品 & Jira 配置</h3>
+        <input id="productSearch" value="${esc(productSearch)}" oninput="onProductSearch(this.value)" placeholder="按产品搜索…" style="margin-left:12px;padding:6px 12px;border:1px solid var(--border);border-radius:6px;width:180px;outline:none">
+        <div class="spacer"></div>
+        <button class="btn btn-primary btn-sm" onclick="openProductModal()">＋ 新增产品</button>
+      </div>
+      <div class="panel-b" style="padding:0">
+        ${list.length?`<table><thead><tr><th>产品</th><th>模块</th><th>Jira 项目</th><th>操作</th></tr></thead><tbody>
+          ${list.map(p=>`<tr>
+            <td style="font-weight:600">${esc(p.name)}</td>
+            <td>${p.modules.length? p.modules.map(m=>`<span class="tag">${esc(m.name)}</span>`).join('') : '<span class="muted">未配置模块</span>'}</td>
+            <td><a class="link" href="${esc(p.jiraUrl)}" target="_blank">${esc(p.jiraUrl)}</a></td>
+            <td style="white-space:nowrap">
+              <button class="btn btn-outline btn-xs" onclick="editProduct('${p.id}')">编辑</button>
+              <button class="btn btn-danger btn-xs" onclick="deleteProduct('${p.id}')">删除</button>
+            </td>
+          </tr>`).join('')}
+        </tbody></table>`:`<div class="empty"><div class="big">🏷️</div>${productSearch?'没有匹配的产品':'还没有配置产品，请先新增产品'}</div>`}
+      </div>
+    </div>
+    <div class="panel">
+      <div class="panel-h"><h3>说明</h3></div>
+      <div class="panel-b muted" style="font-size:13px;line-height:1.8">
+        表格展示「产品 → 模块 → Jira 项目链接」的对应关系，<b>多个产品可共用同一个 Jira 项目</b>（链接相同即可）。<br>
+        新建项目时选择产品与模块后：<br>
+        ① 系统会自动在 Confluence 中按「产品 / 模块」创建需求文档；<br>
+        ② 再依据产品、模块与文档地址自动创建 Jira 需求类型 Issue；<br>
+        ③ 项目状态沿「产品需求 → 开发 → 测试 → 已完成」流转，最终关联 DevOps 发布。
+      </div>
+    </div>`;
+}
+
+function renderUsers(){
+  const u=currentUser();
+  const isAdmin = u && u.role==='admin';
+  const roleOpts = r=>Object.keys(ROLES).map(k=>`<option value="${k}" ${r===k?'selected':''}>${ROLES[k].label}</option>`).join('');
+  document.getElementById('view-users').innerHTML = `
+    <div class="panel">
+      <div class="panel-h"><h3>人员配置</h3><div class="spacer"></div>
+        ${isAdmin?`<button class="btn btn-primary btn-sm" onclick="openUserModal()">＋ 新增人员</button>`:''}
+      </div>
+      <div class="panel-b" style="padding:0">
+        <table><thead><tr><th>域账号</th><th>姓名</th><th>身份</th></tr></thead><tbody>
+          ${state.users.map(x=>`<tr>
+            <td style="font-weight:600">${esc(x.account)}</td>
+            <td>${esc(x.name)} ${x.id===state.currentUserId?'<span class="tag">当前登录</span>':''}</td>
+            <td>${isAdmin?`<select onchange="changeUserRole('${x.id}', this.value)" style="padding:6px 8px;border:1px solid var(--border);border-radius:6px">${roleOpts(x.role)}</select>`:`<span class="tag">${ROLES[x.role].label}</span>`}</td>
+          </tr>`).join('')}
+        </tbody></table>
+        ${isAdmin?'':'<div class="muted" style="padding:12px 16px">⚠️ 仅超级管理员可新增 / 修改人员。</div>'}
+      </div>
+    </div>
+    <div class="panel">
+      <div class="panel-h"><h3>说明</h3></div>
+      <div class="panel-b muted" style="font-size:13px;line-height:1.8">
+        人员使用<b>公司域账号 + 密码</b>登录，<b>只有在人员列表中的账号才能登录</b>。<br>
+        超级管理员可配置人员的<b>身份关系</b>（产品经理 / 开发 / 测试 / 超级管理员）。
+      </div>
+    </div>`;
+}
+
+function stageLabel(st){
+  if(st==='all' || !st) return '全部环节';
+  return (STATUS_META[st] && STATUS_META[st].label) || st;
+}
+function renderSkills(){
+  document.getElementById('view-skills').innerHTML = `
+    <div class="panel">
+      <div class="panel-h"><h3>Skill 上传配置</h3><div class="spacer"></div><button class="btn btn-primary btn-sm" onclick="openSkillModal()">＋ 上传 Skill</button></div>
+      <div class="panel-b" style="padding:0">
+        ${state.skills.length?`<table><thead><tr><th>Skill 名称</th><th>适用环节</th><th>描述</th><th>附件</th><th>上传时间</th><th>操作</th></tr></thead><tbody>
+          ${state.skills.map(s=>`<tr>
+            <td style="font-weight:600">${esc(s.name)}</td>
+            <td><span class="tag">${esc(stageLabel(s.stage))}</span></td>
+            <td>${esc(s.description||'-')}</td>
+            <td>${s.mdFileName ? `${esc(s.mdFileName)} <button class="btn btn-outline btn-xs" onclick="viewSkillMd('${s.id}')">查看</button> <button class="btn btn-outline btn-xs" onclick="downloadSkillMd('${s.id}')">下载</button>` : '<span class="muted">—</span>'}</td>
+            <td class="muted">${fmtDate(s.createdAt)}</td>
+            <td><button class="btn btn-danger btn-xs" onclick="deleteSkill('${s.id}')">删除</button></td>
+          </tr>`).join('')}
+        </tbody></table>`:`<div class="empty"><div class="big">⚡</div>还没有上传 Skill，请点击「＋ 上传 Skill」</div>`}
+      </div>
+    </div>
+    <div class="panel">
+      <div class="panel-h"><h3>说明</h3></div>
+      <div class="panel-b muted" style="font-size:13px;line-height:1.8">
+        上传的 Skill 会在<b>项目的每个环节</b>执行一次（产品需求 / 开发 / 测试 / 完成）。<br>
+        执行结果（通过 / 未通过）展示在项目详情的过程线上，未通过的原因展示在对应环节下方。
+      </div>
+    </div>`;
+}
+function openSkillModal(){
+  openModal('上传 Skill', `
+    <div class="field"><label>Skill 名称 <span class="req">*</span></label><input id="skillName" placeholder="例如：代码规范检查"></div>
+    <div class="field"><label>适用环节 <span class="req">*</span></label>
+      <select id="skillStage">
+        <option value="all">全部环节</option>
+        ${STATUS_ORDER.map(s=>`<option value="${s}">${STATUS_META[s].label}</option>`).join('')}
+      </select>
+    </div>
+    <div class="field"><label>Skill 文件 (.md)</label><input id="skillMdFile" type="file" accept=".md,.markdown,text/markdown"><div class="hint">附带的 Skill 规则 / 指令文件（Markdown），可选。</div></div>
+    <div class="field"><label>Skill 描述</label><textarea id="skillDesc" placeholder="该 Skill 的检查规则 / 说明"></textarea></div>
+    <div class="field"><div class="hint">选择该 Skill 适用于哪个项目环节；选择「全部环节」则每个环节都可执行。</div></div>
+  `, `<button class="btn btn-ghost" onclick="closeModal()">取消</button><button class="btn btn-primary" onclick="saveSkill()">上传</button>`);
+}
+function saveSkill(){
+  const name=val('skillName').trim(), stage=val('skillStage'), desc=val('skillDesc').trim();
+  if(!name) return toast('请填写 Skill 名称','error');
+  const fileInput = document.getElementById('skillMdFile');
+  const file = fileInput && fileInput.files[0];
+  const newSkill = {id:uid('skill'), name, description:desc, stage, mdFileName:(file?file.name:''), mdContent:'', createdAt:Date.now()};
+  if(file){
+    const reader = new FileReader();
+    reader.onload = ()=>{
+      newSkill.mdContent = reader.result || '';
+      state.skills.push(newSkill);
+      save(); closeModal(); render();
+      toast('Skill 已上传（含 .md 文件）','success');
+    };
+    reader.readAsText(file);
+  } else {
+    state.skills.push(newSkill);
+    save(); closeModal(); render(); toast('Skill 已上传（未附带 .md 文件）','success');
+  }
+}
+function deleteSkill(id){
+  if(!confirm('确定删除该 Skill？')) return;
+  state.skills=state.skills.filter(s=>s.id!==id);
+  save(); render(); toast('Skill 已删除','success');
+}
+function viewSkillMd(id){
+  const s = state.skills.find(x=>x.id===id);
+  if(!s) return;
+  const content = s.mdContent || '(该 Skill 未附带 .md 文件内容)';
+  openModal(`查看 ${esc(s.mdFileName||'Skill .md 文件')}`, `
+    <pre style="background:#0B1220;color:#E5E7EB;padding:14px;border-radius:8px;font-size:12px;white-space:pre-wrap;word-break:break-word;max-height:360px;overflow:auto">${esc(content)}</pre>
+  `, `<button class="btn btn-ghost" onclick="closeModal()">关闭</button>`);
+}
+function downloadSkillMd(id){
+  const s = state.skills.find(x=>x.id===id);
+  if(!s || !s.mdContent) return toast('该 Skill 没有可下载的 .md 文件','error');
+  const blob = new Blob([s.mdContent], {type:'text/markdown'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = s.mdFileName || 'skill.md';
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+  toast('已下载 .md 文件','success');
+}
+
+/* ============ 模态框工具 ============ */
+const $=id=>document.getElementById(id);
+const val=id=>$(id).value;
+function openModal(title, bodyHtml, footerHtml){
+  const mask=$('modalMask');
+  mask.innerHTML=`<div class="modal"><div class="modal-h"><h3>${title}</h3><button class="close" onclick="closeModal()">×</button></div>
+    <div class="modal-b">${bodyHtml}</div>${footerHtml?`<div class="modal-f">${footerHtml}</div>`:''}</div>`;
+  mask.classList.add('show');
+  mask.onclick=e=>{ if(e.target===mask) closeModal(); };
+}
+function closeModal(){ const m=$('modalMask'); m.classList.remove('show'); m.innerHTML=''; }
+
+/* ============ 项目 ============ */
+let editingProjectId=null;
+function goDetail(id){ currentProjectId=id; switchView('detail'); }
+
+function openProjectModal(id){
+  editingProjectId=id||null;
+  const x=id? state.projects.find(p=>p.id===id):null;
+  const pid = x? x.productId : (state.products[0]?state.products[0].id:'');
+  const moduleOpts = pid? getProduct(pid).modules.map(m=>`<option value="${m.id}" ${x&&x.moduleId===m.id?'selected':''}>${esc(m.name)}</option>`).join(''):'<option value="">请选择模块</option>';
+  openModal(x?'编辑项目':'新建项目', `
+    <div class="field"><label>项目名称 <span class="req">*</span></label><input id="projName" value="${x?esc(x.name):''}" placeholder="例如：订单系统改版"></div>
+    <div class="two-col">
+      <div class="field"><label>产品 <span class="req">*</span></label>
+        <select id="projProduct" onchange="onProductChange()">
+          ${state.products.map(p=>`<option value="${p.id}" ${p.id===pid?'selected':''}>${esc(p.name)}（${esc(jiraKeyOf(p))}）</option>`).join('')||'<option value="">请先配置产品</option>'}
+        </select>
+      </div>
+      <div class="field"><label>模块 <span class="req">*</span></label><select id="projModule">${moduleOpts}</select></div>
+    </div>
+    <div class="field"><label>负责人</label><input id="projOwner" value="${x?esc(x.owner||''):''}" placeholder="默认当前用户"></div>
+    <div class="field"><label>项目描述</label><textarea id="projDesc" placeholder="简要描述项目目标">${x?esc(x.description||''):''}</textarea></div>
+  `, `<button class="btn btn-ghost" onclick="closeModal()">取消</button><button class="btn btn-primary" onclick="saveProject()">${x?'保存':'创建项目'}</button>`);
+  if(!state.products.length) toast('请先在「产品 & 模块配置」中添加产品','error');
+}
+function onProductChange(){
+  const pid=val('projProduct'), p=getProduct(pid);
+  $('projModule').innerHTML = p? p.modules.map(m=>`<option value="${m.id}">${esc(m.name)}</option>`).join('') : '<option value="">请选择模块</option>';
+}
+function saveProject(){
+  const name=val('projName').trim(), pid=val('projProduct'), mid=val('projModule');
+  if(!name) return toast('请填写项目名称','error');
+  if(!pid) return toast('请选择产品','error');
+  if(!mid) return toast('请选择模块','error');
+  const owner=val('projOwner').trim()||(currentUser()?currentUser().name:''), desc=val('projDesc').trim();
+  if(editingProjectId){
+    const x=state.projects.find(p=>p.id===editingProjectId);
+    Object.assign(x,{name, productId:pid, moduleId:mid, owner, description:desc});
+    x.history.push({time:Date.now(), action:'更新了项目信息'});
+    toast('项目已更新','success');
+    closeModal(); save(); render(); return;
+  }
+  const p=getProduct(pid);
+  const proj={id:uid('prj'), name, productId:pid, moduleId:mid, owner, description:desc,
+    status:'requirement', createdAt:Date.now(), requirements:[], uiDesigns:[], jiraIssues:[], devops:null, skillChecks:{},
+    history:[{time:Date.now(), action:`创建项目「${name}」· 进入产品需求阶段`}]};
+  state.projects.push(proj);
+  save(); closeModal(); render();
+  toast('项目创建成功','success',`已进入「产品需求阶段」，接下来请新建需求文档`);
+  switchView('projects');
+}
+function deleteProject(id){
+  const x=state.projects.find(p=>p.id===id);
+  if(!confirm(`确定删除项目「${x.name}」？此操作不可恢复。`)) return;
+  state.projects=state.projects.filter(p=>p.id!==id);
+  save(); switchView('projects'); toast('项目已删除','success');
+}
+
+/* ============ 需求文档（Confluence + Jira 联动） ============ */
+function openDocModal(id){
+  const x=state.projects.find(p=>p.id===id);
+  const prod=getProduct(x.productId), mod=getModule(x.productId,x.moduleId);
+  openModal('新建需求文档', `
+    <div class="field"><label>文档标题 <span class="req">*</span></label><input id="docTitle" placeholder="例如：订单列表支持批量导出"></div>
+    <div class="field"><label>需求描述</label><textarea id="docDesc" placeholder="需求背景、功能点、验收标准…"></textarea></div>
+    <div class="field"><div class="hint">🔗 将自动在 <b>Confluence</b> 中按「${esc(prod.name)} / ${esc(mod.name)}」创建文档，并同步创建 <b>Jira ${esc(jiraKeyOf(prod))}</b> 需求类型 Issue。</div></div>
+  `, `<button class="btn btn-ghost" onclick="closeModal()">取消</button><button class="btn btn-primary" id="docSubmitBtn" onclick="createDoc('${id}')">创建并同步</button>`);
+}
+function openUiModal(id){
+  openModal('添加 UI 设计稿', `
+    <div class="field"><label>设计稿名称 <span class="req">*</span></label><input id="uiTitle" placeholder="例如：订单列表页设计稿"></div>
+    <div class="field"><label>设计稿链接 <span class="req">*</span></label><input id="uiUrl" placeholder="例如：https://lanhuapp.com/xxx 或 https://www.figma.com/file/xxx"></div>
+    <div class="field"><div class="hint">设计稿链接会同步展示在项目详情中。</div></div>
+  `, `<button class="btn btn-ghost" onclick="closeModal()">取消</button><button class="btn btn-primary" onclick="saveUiDesign('${id}')">保存</button>`);
+}
+function saveUiDesign(id){
+  const x=state.projects.find(p=>p.id===id);
+  const title=val('uiTitle').trim(), url=val('uiUrl').trim();
+  if(!title) return toast('请填写设计稿名称','error');
+  if(!url) return toast('请填写设计稿链接','error');
+  if(!Array.isArray(x.uiDesigns)) x.uiDesigns = [];
+  x.uiDesigns.push({id:uid('ui'), title, url, author:(currentUser()?currentUser().name:''), createdAt:Date.now()});
+  x.history.push({time:Date.now(), action:`添加 UI 设计稿「${title}」`});
+  save(); closeModal(); render();
+  toast('UI 设计稿已添加','success');
+}
+async function createDoc(id){
+  if(!requireJiraAccount()) return;
+  const x=state.projects.find(p=>p.id===id);
+  const title=val('docTitle').trim();
+  if(!title) return toast('请填写文档标题','error');
+  const prod=getProduct(x.productId), mod=getModule(x.productId,x.moduleId);
+  const btn=$('docSubmitBtn'); btn.disabled=true; btn.innerHTML='<span class="spinner"></span> 正在同步 Confluence…';
+  await sleep(900);
+  const conUrl=`https://company.atlassian.net/wiki/spaces/${jiraKeyOf(prod)}/pages/${nextConId()}`;
+  btn.innerHTML='<span class="spinner"></span> 正在创建 Jira Issue…';
+  await sleep(900);
+  const jiraKey=nextJiraKey(jiraKeyOf(prod));
+  const jiraUrl=`https://company.atlassian.net/browse/${jiraKey}`;
+  const reporter=reporterName(currentUser());
+  x.requirements.push({id:uid('doc'), title, desc:val('docDesc').trim(), confluenceUrl:conUrl, jiraKey, jiraUrl, author:reporter, createdAt:Date.now()});
+  x.jiraIssues.push({id:uid('jira'), key:jiraKey, type:'需求', summary:`${title}（${prod.name}/${mod.name}）`, url:jiraUrl, reporter});
+  x.history.push({time:Date.now(), action:`新建需求文档「${title}」并创建 Jira 需求 ${jiraKey}（创建人：${reporter}）`});
+  save(); closeModal(); render();
+  toast('需求文档已创建并同步','success',`Confluence 文档与 Jira ${jiraKey} 已生成（创建人：${reporter}）`);
+}
+
+/* ============ 状态流转 ============ */
+const SKILL_FAIL_REASONS = ['存在未关闭的缺陷','需求文档不完整','UI 设计稿缺失','代码规范检查未通过','测试用例覆盖率不足'];
+async function executeSkill(projectId, stage){
+  const x = state.projects.find(p=>p.id===projectId);
+  if(!x) return;
+  // 按当前环节匹配适用的 Skill（本环节专属 + 全部环节）
+  const skillsForStage = state.skills.filter(sk=>!sk.stage || sk.stage==='all' || sk.stage===stage);
+  if(!skillsForStage.length){
+    toast(`「${STATUS_META[stage].label}」环节未配置适用的 Skill`,'error','请到「Skill 上传配置」上传适用于该环节的 Skill');
+    return;
+  }
+  if(!x.skillChecks) x.skillChecks = {};
+  const skill = skillsForStage[0];
+  toast(`正在执行 Skill「${skill.name}」…`,'info');
+  await sleep(900);
+  const pass = Math.random() < 0.7;
+  const result = pass ? 'pass' : 'fail';
+  const reason = pass ? '' : SKILL_FAIL_REASONS[Math.floor(Math.random()*SKILL_FAIL_REASONS.length)];
+  x.skillChecks[stage] = { result, reason, skillName: skill.name, executedAt: Date.now() };
+  x.history.push({time:Date.now(), action:`${STATUS_META[stage].label}环节执行 Skill「${skill.name}」：${pass?'通过':'未通过'}`});
+  save(); render();
+  if(pass) toast(`Skill「${skill.name}」检查通过`,'success',`${STATUS_META[stage].label}环节 Skill 已通过`);
+  else toast(`Skill「${skill.name}」检查未通过`,'error',`${STATUS_META[stage].label}环节：${reason}`);
+}
+function submitReview(id){
+  const x=state.projects.find(p=>p.id===id);
+  if(!x.requirements.length) return toast('提交评审前至少需要一份需求文档','error');
+  if(!x.uiDesigns || !x.uiDesigns.length) return toast('提交评审前至少需要一份 UI 设计稿','error');
+  x.status='development';
+  x.history.push({time:Date.now(), action:'需求评审通过 · 进入开发阶段'});
+  save(); render(); toast('评审已通过','success','项目进入「开发阶段」');
+}
+function openTestTaskModal(id){
+  const x=state.projects.find(p=>p.id===id);
+  const prod=getProduct(x.productId);
+  openModal('新建提测任务单', `
+    <div class="field"><label>任务标题 <span class="req">*</span></label><input id="taskTitle" placeholder="例如：订单模块提测"></div>
+    <div class="field"><label>测试范围</label><textarea id="taskDesc" placeholder="说明本次提测的功能范围…"></textarea></div>
+    <div class="field"><div class="hint">🔗 将创建 <b>Jira ${esc(jiraKeyOf(prod))}</b> 提测任务单，项目进入「测试阶段」。</div></div>
+  `, `<button class="btn btn-ghost" onclick="closeModal()">取消</button><button class="btn btn-primary" id="taskSubmitBtn" onclick="createTestTask('${id}')">创建并转测试</button>`);
+}
+async function createTestTask(id){
+  if(!requireJiraAccount()) return;
+  const x=state.projects.find(p=>p.id===id);
+  const title=val('taskTitle').trim();
+  if(!title) return toast('请填写任务标题','error');
+  const prod=getProduct(x.productId);
+  const btn=$('taskSubmitBtn'); btn.disabled=true; btn.innerHTML='<span class="spinner"></span> 正在创建提测任务…';
+  await sleep(900);
+  const jiraKey=nextJiraKey(jiraKeyOf(prod));
+  const jiraUrl=`https://company.atlassian.net/browse/${jiraKey}`;
+  const reporter=reporterName(currentUser());
+  x.jiraIssues.push({id:uid('jira'), key:jiraKey, type:'提测任务', summary:title, url:jiraUrl, reporter});
+  x.status='testing';
+  x.history.push({time:Date.now(), action:`新建提测任务 ${jiraKey}（创建人：${reporter}）· 进入测试阶段`});
+  save(); closeModal(); render(); toast('已提交测试','success',`Jira 提测任务 ${jiraKey} 已创建（创建人：${reporter}）`);
+}
+function openDevopsModal(id){
+  const x=state.projects.find(p=>p.id===id);
+  const no='REL-'+(10000+Math.floor(Math.random()*89999));
+  openModal('关联 DevOps 发布', `
+    <div class="field"><label>发布单号</label><input id="releaseNo" value="${no}"></div>
+    <div class="field"><label>发布说明</label><textarea id="releaseDesc" placeholder="本次发布内容、版本号…"></textarea></div>
+    <div class="field"><div class="hint">🚀 关联公司 DevOps 平台，发布成功后项目标记为「已完成」。</div></div>
+  `, `<button class="btn btn-ghost" onclick="closeModal()">取消</button><button class="btn btn-primary" id="devopsBtn" onclick="doRelease('${id}')">发布</button>`);
+}
+async function doRelease(id){
+  const x=state.projects.find(p=>p.id===id);
+  const btn=$('devopsBtn'); btn.disabled=true; btn.innerHTML='<span class="spinner"></span> 正在发布…';
+  await sleep(1200);
+  x.devops={releaseNo:val('releaseNo').trim()||'REL-'+Date.now(), url:'https://devops.company.com/releases/'+Date.now(), releasedAt:Date.now(), note:val('releaseDesc').trim()};
+  x.status='completed';
+  x.history.push({time:Date.now(), action:`DevOps 发布成功（#${x.devops.releaseNo}）· 项目已完成`});
+  save(); closeModal(); render(); toast('发布成功','success','项目已完成 🎉');
+}
+
+/* ============ 产品 / 模块配置 ============ */
+let editingProductId=null;
+function openProductModal(){
+  editingProductId=null;
+  openModal('新增产品', `
+    <div class="field"><label>产品名称 <span class="req">*</span></label><input id="productName" placeholder="例如：博客"></div>
+    <div class="field"><label>Jira 项目链接 <span class="req">*</span></label><input id="productJira" placeholder="例如：https://company.atlassian.net/projects/ONE"><div class="hint">对应 Jira 中的项目链接，用于自动创建 Issue</div></div>
+    <div class="field"><label>模块</label><input id="productModules" placeholder="多个模块用逗号分隔，如：博客首页,博客详情页,博客编辑器"><div class="hint">产品下的模块，可留空稍后添加</div></div>
+  `, `<button class="btn btn-ghost" onclick="closeModal()">取消</button><button class="btn btn-primary" onclick="saveProduct()">保存</button>`);
+}
+function editProduct(id){
+  const p=getProduct(id); editingProductId=id;
+  openModal('编辑产品', `
+    <div class="field"><label>产品名称 <span class="req">*</span></label><input id="productName" value="${esc(p.name)}"></div>
+    <div class="field"><label>Jira 项目链接 <span class="req">*</span></label><input id="productJira" value="${esc(p.jiraUrl)}" placeholder="例如：https://company.atlassian.net/projects/ONE"></div>
+    <div class="field"><label>模块</label><input id="productModules" value="${esc(p.modules.map(m=>m.name).join(','))}" placeholder="多个模块用逗号分隔"><div class="hint">模块用逗号分隔，保存后同名模块保留</div></div>
+  `, `<button class="btn btn-ghost" onclick="closeModal()">取消</button><button class="btn btn-primary" onclick="saveProduct()">保存</button>`);
+}
+function saveProduct(){
+  const name=val('productName').trim(), url=val('productJira').trim();
+  if(!name) return toast('请填写产品名称','error');
+  if(!url) return toast('请填写 Jira 项目链接','error');
+  const mods = val('productModules').split(/[,，、]/).map(s=>s.trim()).filter(Boolean);
+  if(editingProductId){
+    const p=getProduct(editingProductId);
+    p.name=name; p.jiraUrl=url;
+    p.modules = mods.map(mn=>{ const old=p.modules.find(m=>m.name===mn); return old || {id:uid('mod'), name:mn}; });
+  } else {
+    state.products.push({id:uid('prod'), name, jiraUrl:url, modules: mods.map(mn=>({id:uid('mod'), name:mn}))});
+  }
+  save(); closeModal(); render(); toast('产品已保存','success');
+}
+function deleteProduct(id){
+  const p=getProduct(id);
+  if(state.projects.some(x=>x.productId===id)) return toast('该产品下已有项目，无法删除','error');
+  if(!confirm(`确定删除产品「${p.name}」？`)) return;
+  state.products=state.products.filter(x=>x.id!==id);
+  save(); render(); toast('产品已删除','success');
+}
+function openModuleModal(pid){
+  openModal('新增模块', `
+    <div class="field"><label>模块名称 <span class="req">*</span></label><input id="moduleName" placeholder="例如：用户中心"></div>
+  `, `<button class="btn btn-ghost" onclick="closeModal()">取消</button><button class="btn btn-primary" onclick="saveModule('${pid}')">保存</button>`);
+}
+function saveModule(pid){
+  const name=val('moduleName').trim();
+  if(!name) return toast('请填写模块名称','error');
+  const p=getProduct(pid);
+  if(p.modules.some(m=>m.name===name)) return toast('模块已存在','error');
+  p.modules.push({id:uid('mod'), name});
+  save(); closeModal(); render(); toast('模块已添加','success');
+}
+
+/* ============ 用户 & Jira 账号 ============ */
+function currentUser(){ return state.users.find(x=>x.id===state.currentUserId); }
+function openLoginModal(){
+  openModal('登录（公司域账号）', `
+    <div class="field"><label>域账号 <span class="req">*</span></label><input id="loginAccount" placeholder="例如：admin"></div>
+    <div class="field"><label>密码 <span class="req">*</span></label><input id="loginPassword" type="password" placeholder="请输入密码"></div>
+    <div class="field"><div class="hint">仅「人员配置」列表中的账号可登录。默认：admin / admin123（超管）、liushu / 123456（产品经理）等。</div></div>
+  `, `<button class="btn btn-ghost" onclick="closeModal()">取消</button><button class="btn btn-primary" onclick="doLogin()">登录</button>`);
+}
+function doLogin(){
+  const account=val('loginAccount').trim(), pwd=val('loginPassword');
+  const u=state.users.find(x=>x.account===account);
+  if(!u) return toast('账号不存在','error','该域账号不在人员列表中，无法登录');
+  if(u.password!==pwd) return toast('密码错误','error');
+  state.currentUserId=u.id;
+  save(); closeModal(); render();
+  toast(`欢迎，${u.name}（${ROLES[u.role].label}）`,'success');
+}
+function logout(){
+  state.currentUserId=null;
+  save(); closeModal(); render();
+  toast('已退出登录','info');
+}
+function requireJiraAccount(){
+  const u=currentUser();
+  if(!u){ toast('请先登录','error','请使用公司域账号登录后操作'); openLoginModal(); return null; }
+  if(!u.jiraAccount || (!u.jiraAccount.accountId && !u.jiraAccount.email)){
+    toast('请先配置你的 Jira 账号','error','自动创建的 Jira Issue 需要以你的账号作为创建人');
+    openAccountModal();
+    return null;
+  }
+  return u.jiraAccount;
+}
+function reporterName(u){ const a=u.jiraAccount; return (a&&(a.displayName||a.email)) || u.name; }
+function renderAccountBtn(){
+  const btn=$('accountBtn'); if(!btn) return;
+  const u=currentUser();
+  if(!u){
+    btn.innerHTML='🔑 登录';
+    btn.style.borderColor='var(--red)'; btn.style.color='var(--red)';
+    btn.onclick=()=>openLoginModal();
+    return;
+  }
+  const a=u.jiraAccount;
+  const ok = a && (a.accountId||a.email);
+  btn.innerHTML = `👤 ${esc((a&&(a.displayName||a.email))||u.name)}`;
+  btn.style.borderColor = ok ? '' : 'var(--amber)';
+  btn.style.color = ok ? '' : '';
+  btn.onclick=()=>openAccountModal();
+}
+function openAccountModal(){
+  const u=currentUser();
+  if(!u){ openLoginModal(); return; }
+  const a=u.jiraAccount||{};
+  const ok = a && (a.accountId||a.email);
+  openModal('我的账号', `
+    <div style="display:flex;align-items:center;gap:14px;margin-bottom:14px">
+      <div class="avatar" style="width:46px;height:46px;font-size:18px;border-radius:12px">${esc(u.name.charAt(0))}</div>
+      <div>
+        <div style="font-weight:700">${esc(u.name)}</div>
+        <div class="muted">${esc(ROLES[u.role].label)} · 域账号 ${esc(u.account)}</div>
+      </div>
+      <div style="margin-left:auto">${ok?`<span class="badge b-s-completed"><span class="dot"></span>Jira 已配置</span>`:`<span class="badge b-s-development"><span class="dot"></span>Jira 未配置</span>`}</div>
+    </div>
+    <div style="border-top:1px solid var(--border);padding:14px 0 4px;font-weight:600">Jira 账号配置</div>
+    <div class="two-col">
+      <div class="field"><label>Jira 账号（邮箱/用户名） <span class="req">*</span></label><input id="accEmail" value="${esc(a.email||'')}" placeholder="例如：zhang.wei@company.com"></div>
+      <div class="field"><label>Jira Account ID</label><input id="accAccountId" value="${esc(a.accountId||'')}" placeholder="例如：5f8d1c2b3e4a5b6c7d8e9f0a"></div>
+    </div>
+    <div class="two-col">
+      <div class="field"><label>显示名</label><input id="accDisplayName" value="${esc(a.displayName||u.name)}" placeholder="Issue 创建人显示名"></div>
+      <div class="field"><label>API Token（可选）</label><input id="accToken" type="password" value="${esc(a.token||'')}" placeholder="生成真实 Issue 时使用"></div>
+    </div>
+    <div class="field"><div class="hint">自动创建的 Jira Issue（需求 / 提测任务）将以该账号作为创建人（Reporter）。</div></div>
+  `, `
+    <button class="btn btn-ghost" onclick="openLoginModal()">切换账号</button>
+    <button class="btn btn-danger" onclick="logout()">退出登录</button>
+    <button class="btn btn-primary" onclick="saveAccount()">保存 Jira 配置</button>
+  `);
+}
+function saveAccount(){
+  const u=currentUser();
+  if(!u) return toast('请先登录','error');
+  const email=val('accEmail').trim(), accountId=val('accAccountId').trim(), displayName=val('accDisplayName').trim(), token=val('accToken').trim();
+  if(!email && !accountId) return toast('请至少填写 Jira 账号或 Account ID','error');
+  u.jiraAccount = {email, accountId, displayName:displayName||email||u.name, token};
+  save(); closeModal(); render();
+  toast('Jira 账号已保存','success',`后续由你创建的 Issue 将以「${esc(displayName||email)}」为创建人`);
+}
+
+/* ============ 用户 & 角色管理 ============ */
+function updateUserUI(){
+  const u=currentUser();
+  if(!u){
+    document.getElementById('roleLabel').textContent='未登录';
+    document.getElementById('userName').textContent='请登录';
+    document.getElementById('avatarText').textContent='?';
+    return;
+  }
+  document.getElementById('roleLabel').textContent=ROLES[u.role].label;
+  document.getElementById('userName').textContent=u.name;
+  document.getElementById('avatarText').textContent=u.name.charAt(0);
+}
+function setCurrentUser(id){
+  state.currentUserId=id;
+  save(); render();
+  const u=currentUser();
+  toast(`已切换为 ${u.name}（${ROLES[u.role].label}）`,'info');
+}
+function openUserModal(){
+  openModal('新增人员', `
+    <div class="field"><label>域账号 <span class="req">*</span></label><input id="newUserAccount" placeholder="例如：lilei"></div>
+    <div class="field"><label>姓名 <span class="req">*</span></label><input id="newUserName" placeholder="例如：李雷"></div>
+    <div class="field"><label>密码 <span class="req">*</span></label><input id="newUserPassword" type="password" placeholder="登录密码"></div>
+    <div class="field"><label>身份 <span class="req">*</span></label>
+      <select id="newUserRole">${Object.keys(ROLES).map(k=>`<option value="${k}">${ROLES[k].label}</option>`).join('')}</select>
+    </div>
+  `, `<button class="btn btn-ghost" onclick="closeModal()">取消</button><button class="btn btn-primary" onclick="saveUser()">保存</button>`);
+}
+function saveUser(){
+  const account=val('newUserAccount').trim(), name=val('newUserName').trim(), pwd=val('newUserPassword');
+  if(!account) return toast('请填写域账号','error');
+  if(!name) return toast('请填写姓名','error');
+  if(!pwd) return toast('请填写密码','error');
+  if(state.users.some(x=>x.account===account)) return toast('域账号已存在','error');
+  state.users.push({id:uid('user'), account, name, password:pwd, role:val('newUserRole'), jiraAccount:null});
+  save(); closeModal(); render(); toast('人员已新增','success');
+}
+function changeUserRole(id, role){
+  const u=state.users.find(x=>x.id===id);
+  u.role=role;
+  save(); render(); toast(`已将「${u.name}」的角色设为「${ROLES[role].label}」`,'success');
+}
+function deleteUser(id){
+  const u=state.users.find(x=>x.id===id);
+  if(!confirm(`确定删除用户「${u.name}」？`)) return;
+  state.users=state.users.filter(x=>x.id!==id);
+  save(); render(); toast('用户已删除','success');
+}
+document.querySelectorAll('.nav-item').forEach(b=>b.addEventListener('click',()=>switchView(b.dataset.view)));
+
+// 检测本地存储可用性：预览沙箱/无痕模式下可能不可用，数据刷新后丢失
+let lsOK = true;
+try{ localStorage.setItem('__pmo_probe__','1'); localStorage.removeItem('__pmo_probe__'); }catch(e){ lsOK=false; }
+let idbOK = ('indexedDB' in window);
+const storageBanner = document.getElementById('storageBanner');
+if(storageBanner && !lsOK && !idbOK){ storageBanner.style.display='block'; }
+if(!lsOK && !idbOK){ toast('本地存储不可用','error','请点「📤 导出」手动备份，或改用浏览器直接打开'); }
+
+// 恢复上次绑定的自动保存文件句柄（刷新后仍自动写入）
+if('showSaveFilePicker' in window && 'indexedDB' in window){
+  idbGet('file_handle').then(h=>{ if(h){ fileHandle = h; updateSaveBadge(); } }).catch(()=>{});
+}
+
+// 双备份自动恢复：localStorage 无有效数据时，从 IndexedDB 备份恢复（保证项目数据不丢）
+if('indexedDB' in window){
+  let lsHas = false;
+  try{ const raw=localStorage.getItem('pmo_state'); if(raw){ const p=JSON.parse(raw); lsHas = !!(p && ((p.projects&&p.projects.length)||(p.products&&p.products.length))); } }catch(e){ lsHas=false; }
+  if(!lsHas){
+    idbGet('pmo_backup').then(bak=>{
+      if(bak && ((bak.projects&&bak.projects.length)||(bak.products&&bak.products.length))){
+        state = normalizeState(bak);
+        save(); render();
+        toast('已从本地数据库备份恢复数据','success');
+      }
+    }).catch(()=>{});
+  }
+}
+
+render();
+</script>
+</body>
+</html>
