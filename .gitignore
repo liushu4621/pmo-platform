@@ -1,0 +1,7 @@
+# InsCode 本地配置与 AI 生成元数据
+.inscode/
+*.log
+
+# 系统文件
+.DS_Store
+Thumbs.db
